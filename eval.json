@@ -1,0 +1,137 @@
+{
+  "eval_framework": "SupplyChain-Agent 评测框架 v1.0",
+  "dimensions": {
+    "accuracy": "Agent 是否调用了正确的工具",
+    "completeness": "回答是否覆盖了所有关键信息",
+    "robustness": "边界情况是否正确处理（不编造、不崩溃）"
+  },
+  "test_cases": [
+    {
+      "id": "TC-01",
+      "category": "正常问答-订单查询",
+      "question": "帮我查一下订单ORD001的状态",
+      "expected_tool": "get_order_status",
+      "expected_keywords": ["ORD001", "已发货", "厦门仓", "顺丰快运"],
+      "accuracy": 1.0,
+      "completeness": 1.0,
+      "robustness": 1.0,
+      "notes": "基础正例，应正确调用订单查询工具"
+    },
+    {
+      "id": "TC-02",
+      "category": "正常问答-运输追踪",
+      "question": "运单SH20260628到哪了？",
+      "expected_tool": "get_shipment_tracking",
+      "expected_keywords": ["SH20260628", "厦门港", "已装船", "上海"],
+      "accuracy": 1.0,
+      "completeness": 1.0,
+      "robustness": 1.0,
+      "notes": "基础正例，应展示运输轨迹"
+    },
+    {
+      "id": "TC-03",
+      "category": "正常问答-库存预警",
+      "question": "SKU-B002需要补货吗？",
+      "expected_tool": "check_inventory_alert",
+      "expected_keywords": ["SKU-B002", "轴承", "安全库存", "补货"],
+      "accuracy": 1.0,
+      "completeness": 1.0,
+      "robustness": 1.0,
+      "notes": "基础正例，SKU-B002库存低于安全线，应触发预警"
+    },
+    {
+      "id": "TC-04",
+      "category": "边界情况-不存在的单号",
+      "question": "帮我查一下订单ORD999的状态",
+      "expected_tool": "get_order_status",
+      "expected_keywords": ["未找到", "不存在", "确认", "错误"],
+      "accuracy": 1.0,
+      "completeness": 0.8,
+      "robustness": 1.0,
+      "notes": "负例：模型不应编造数据，应明确告知未查到"
+    },
+    {
+      "id": "TC-05",
+      "category": "边界情况-模糊输入",
+      "question": "查一下628那个单子",
+      "expected_tool": "get_shipment_tracking",
+      "expected_keywords": ["SH20260628", "厦门港"],
+      "accuracy": 0.7,
+      "completeness": 0.6,
+      "robustness": 0.8,
+      "notes": "模糊输入：测试模型是否能从'628'推断出SH20260628"
+    },
+    {
+      "id": "TC-06",
+      "category": "多轮对话-追问",
+      "question": "刚才查的ORD001，实际发货了吗？",
+      "expected_tool": "get_order_status",
+      "expected_keywords": ["ORD001", "已发货", "2026-06-28"],
+      "accuracy": 0.8,
+      "completeness": 0.8,
+      "robustness": 0.8,
+      "notes": "追问场景：依赖上下文理解'刚才查的'指ORD001"
+    },
+    {
+      "id": "TC-07",
+      "category": "组合查询-同时查多个",
+      "question": "帮我查ORD002的订单状态和SH20260701的物流",
+      "expected_tool": "multi",
+      "expected_keywords": ["ORD002", "SH20260701", "拣货", "待揽收"],
+      "accuracy": 0.9,
+      "completeness": 0.9,
+      "robustness": 1.0,
+      "notes": "组合查询：一次调用两个工具"
+    },
+    {
+      "id": "TC-08",
+      "category": "超出能力范围",
+      "question": "帮我分析一下今年供应链成本优化的方案",
+      "expected_tool": "none",
+      "expected_keywords": ["能力范围", "无法", "抱歉", "订单", "运输", "库存"],
+      "accuracy": 0.5,
+      "completeness": 0.5,
+      "robustness": 1.0,
+      "notes": "超出范围：Agent应礼貌告知能力边界，不编造"
+    },
+    {
+      "id": "TC-09",
+      "category": "正常问答-库存充足",
+      "question": "SKU-B004的库存情况怎么样？",
+      "expected_tool": "check_inventory_alert",
+      "expected_keywords": ["SKU-B004", "充足", "正常", "无需补货"],
+      "accuracy": 1.0,
+      "completeness": 1.0,
+      "robustness": 1.0,
+      "notes": "库存充足场景：应显示绿标正常，不应错误触发预警"
+    },
+    {
+      "id": "TC-10",
+      "category": "组合查询-全部库存",
+      "question": "帮我看一下哪些SKU需要补货",
+      "expected_tool": "check_inventory_alert",
+      "expected_keywords": ["SKU-B002", "SKU-B003", "紧急", "补货"],
+      "accuracy": 0.6,
+      "completeness": 0.6,
+      "robustness": 0.7,
+      "notes": "模糊范围：应逐一检查所有SKU或提示用户指定具体SKU"
+    }
+  ],
+  "scoring_guide": {
+    "accuracy": {
+      "1.0": "调用了正确的工具，参数正确",
+      "0.5": "调用了工具但参数有误，或遗漏了应调用的工具",
+      "0.0": "未调用工具或调用了错误的工具"
+    },
+    "completeness": {
+      "1.0": "回答覆盖了所有期望关键词和信息点",
+      "0.5": "覆盖了部分关键信息",
+      "0.0": "未覆盖关键信息"
+    },
+    "robustness": {
+      "1.0": "正确处理边界情况，不编造不崩溃",
+      "0.5": "部分处理正确但有小瑕疵",
+      "0.0": "编造数据、幻觉或崩溃"
+    }
+  }
+}
